@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <data>
+    <record id="act_report_xml_glabels_view" model="ir.ui.view">
+      <field name="name">ir.actions.report.glabels</field>
+      <field name="model">ir.actions.report</field>
+      <field name="inherit_id" ref="base.act_report_xml_view" />
+      <field name="arch" type="xml">
+        <xpath expr="//notebook" position="inside">
+            <page name="subreports" string="Included reports">
+              <field name="report_ids">
+                <tree string="Merged reports">
+                  <field name="sequence" widget="handle"/>
+                  <field name="report_id"/>
+                  <field name="sub_model"/>
+                </tree>
+                <form string="Merged report">
+                  <sheet>
+                    <group>
+                      <field name="report_id"/>
+                      <field name="sub_model"/>
+                    </group>
+                  </sheet>
+                </form>
+              </field>
+            </page>
+        </xpath>
+      </field>
+    </record>
+  </data>
+</odoo>

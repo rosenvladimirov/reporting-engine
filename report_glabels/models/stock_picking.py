@@ -51,6 +51,18 @@ class Picking(models.Model):
         #_logger.info("Actions ++ %s:%" % (self.move_line_ids, self.env['ir.actions.report']._get_report_from_name('lot_label_60_30')))
         return self.env['ir.actions.report']._get_report_from_name('lot_label').with_context(ctx).report_action(docids)
 
+    def action_product_glabel_print(self):
+        self.ensure_one()
+        move_id = self._context.get('default_active_id', False)
+        ctx = self._context.copy()
+        ctx['active_model'] = 'stock.move.line'
+        ctx['active_ids'] = [x.id for x in self.move_line_ids]
+        ctx['active_id'] = move_id
+        ctx['label_name'] = 'product_label'
+        docids = self.move_line_ids
+        #_logger.info("Actions ++ %s:%" % (self.move_line_ids, self.env['ir.actions.report']._get_report_from_name('lot_label_60_30')))
+        return self.env['ir.actions.report']._get_report_from_name('product_label').with_context(ctx).report_action(docids)
+
     #@api.multi
     #def write(self, vals):
     #    res = super(Picking, self).write(vals)

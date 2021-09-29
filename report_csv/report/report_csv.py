@@ -1,0 +1,80 @@
+# Copyright 2019 Creu Blanca
+# License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl.html).
+
+from io import StringIO
+
+from odoo import models, api
+
+import logging
+_logger = logging.getLogger(__name__)
+
+try:
+    import csv
+except ImportError:
+    _logger.debug('Can not import csvwriter`.')
+
+class SpaceCsv(csv.Dialect):
+    "csv format for exporting tables"
+    delimiter = ";"
+    doublequote = True
+    escapechar = None
+    lineterminator = '\n'
+    quotechar = '"'
+    skipinitialspace = False
+    quoting = csv.QUOTE_MINIMAL
+
+csv.register_dialect('space', SpaceCsv)
+
+
+class ReportCSVAbstract(models.AbstractModel):
+    _name = 'report.report_csv.abstract'
+
+    def _get_objs_for_report(self, docids, data):
+        """
+        Returns objects for csv report.  From WebUI these
+        are either as docids taken from context.active_ids or
+        in the case of wizard are in data.  Manual calls may rely
+        on regular context, setting docids, or setting data.
+
+        :param docids: list of integers, typically provided by
+            qwebactionmanager for regular Models.
+        :param data: dictionary of data, if present typically provided
+            by qwebactionmanager for TransientModels.
+        :param ids: list of integers, provided by overrides.
+        :return: recordset of active model for ids.
+        """
+        if docids:
+            ids = docids
+        elif data and 'context' in data:
+            ids = data["context"].get('active_ids', [])
+        else:
+            ids = self.env.context.get('active_ids', [])
+        return self.env[self.env.context.get('active_model')].browse(ids)
+
+    @api.model
+    def _get_report_charset_from_name(self, reportname):
+        return 'utf8'
+
+    def create_csv_report(self, docids, data):
+        objs = self._get_objs_for_report(docids, data)
+        dialect = 'space'
+        if data is not None:
+            dialect = data.get('csv_dialect') and data['csv_dialect'] or 'space'
+        file_data = StringIO()
+        file = csv.DictWriter(file_data, dialect=dialect, **self.csv_report_options(objs))
+        self.generate_csv_report(file, data, objs)
+        file_data.seek(0)
+        return file_data.read(), 'csv'
+
+    def csv_report_options(self, objs):
+        """
+        :return: dictionary of parameters. At least return 'fieldnames', but
+        you can optionally return parameters that define the export format.
+        Valid parameters include 'delimiter', 'quotechar', 'escapechar',
+        'doublequote', 'skipinitialspace', 'lineterminator', 'quoting'.
+        """
+        return {'fieldnames': []}
+
+    def generate_csv_report(self, file, data, objs):
+        raise NotImplementedError()
+

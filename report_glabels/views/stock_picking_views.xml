@@ -15,7 +15,9 @@
                     icon="fa-tags"
                     string="Lot Labels"
                     attrs="{'invisible': [('has_tracking', '=', False)]}"/>
-
+                <button class="oe_stat_button" name="action_product_glabel_print" type="object"
+                    icon="fa-tags"
+                    string="Product Labels"/>
             </xpath>
         </field>
     </record>

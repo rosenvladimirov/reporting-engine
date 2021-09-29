@@ -29,7 +29,7 @@
 """,
     'author': 'dXFactory Ltd., Vertel AB',
     'website': 'http://www.dxfactory.eu',
-    'depends': ['base', 'stock', 'base_report_to_printer'],
+    'depends': ['base', 'stock', 'base_report_to_printer', 'stock_available_unreserved'],
     'external_dependencies': {'python': ['unicodecsv',], 'bin': ['glabels-3-batch']},
     'data': [
              "views/report_view.xml",
