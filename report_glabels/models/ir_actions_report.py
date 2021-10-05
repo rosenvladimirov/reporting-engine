@@ -1,12 +1,14 @@
 # -*- coding: utf-8 -*-
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
+from pystrich.datamatrix import DataMatrixEncoder
 
 from odoo import api, fields, models, _
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, Warning
 import base64
 
 import logging
 _logger = logging.getLogger(__name__)
+
 
 class ReportAction(models.Model):
     _inherit = 'ir.actions.report'
@@ -106,7 +108,7 @@ class ReportAction(models.Model):
         printer = behaviour.pop('printer', None)
 
         if not printer:
-            raise exceptions.Warning(
+            raise Warning(
                 _('No printer configured to print this report.')
             )
         # TODO should we use doc_format instead of report_type
