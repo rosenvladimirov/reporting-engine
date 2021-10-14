@@ -42,6 +42,6 @@
     "license" : "AGPL-3",
     'installable': True,
     'active': False,
-    'application': True,
+    'application': False,
     'auto_install': False,
 }
