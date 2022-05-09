@@ -32,16 +32,17 @@ class ReportAction(models.Model):
         command_args = super(ReportAction, self)._build_wkhtmltopdf_args(paperformat_id, landscape, specific_paperformat_args=specific_paperformat_args, set_viewport_size=set_viewport_size)
         return command_args
 
-    @api.model
-    def barcode(self, barcode_type, value, width=600, height=100, humanreadable=0):
-        if barcode_type != 'datamatrix':
-            return super(ReportAction, self).barcode(barcode_type, value, width=width, height=height, humanreadable=humanreadable)
-        else:
-            try:
-                barcode = DataMatrixEncoder(value)
-                return barcode.get_imagedata(min(75, int(height)))
-            except (ValueError, AttributeError):
-                raise ValueError("Cannot convert into barcode.")
+    # moved in theming module
+    # @api.model
+    # def barcode(self, barcode_type, value, width=600, height=100, humanreadable=0):
+    #     if barcode_type != 'datamatrix':
+    #         return super(ReportAction, self).barcode(barcode_type, value, width=width, height=height, humanreadable=humanreadable)
+    #     else:
+    #         try:
+    #             barcode = DataMatrixEncoder(value)
+    #             return barcode.get_imagedata(min(75, int(height)))
+    #         except (ValueError, AttributeError):
+    #             raise ValueError("Cannot convert into barcode.")
 
     @api.model
     def render_glabels(self, docids, data):
