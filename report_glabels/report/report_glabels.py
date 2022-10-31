@@ -25,7 +25,10 @@ class ReportGlabelsAbstract(models.AbstractModel):
         ctx = self._context.copy()
         model = ctx['active_model']
         label_name = ctx.get('label_name', False)
-        #_logger.info("cotext %s" % ctx)
+        if data.get('model') and data.get('ids'):
+            model = data['model']
+            ids = data['ids']
+        # _logger.info("cotext %s:%s" % (ctx, data))
         if model == "stock.quant.package":
             records = []
             record_obj = self.env[model].browse(ids)
@@ -47,6 +50,27 @@ class ReportGlabelsAbstract(models.AbstractModel):
             record_obj = self.env[model].browse(ids)
             for lot in record_obj:
                 qty = sum(x.quantity - x.reserved_quantity for x in lot.quant_ids.filtered(lambda r: r.location_id.usage in ['internal', 'transit'] and not r.location_id.partner_id))
+                records.append({'name': "".join(['label_prefix_code' in lot.product_id.product_tmpl_id._fields and lot.product_id.product_tmpl_id.label_prefix_code or '' or '', lot.name]),
+                                'last_letter': lot.name and lot.name[-1] or '',
+                                'display_name': "+".join([lot.name or '', lot.ref or '', "%s" % qty]),
+                                'ref': lot.ref,
+                                'date': lot.create_date,
+                                'product_name': lot.product_id.display_name,
+                                'product_barcode': lot.product_id.product_tmpl_id.barcode or lot.product_id.barcode,
+                                'product_default_code': lot.product_id.product_tmpl_id.default_code or lot.product_id.default_code,
+                                'product_electrical_properties_package': 'electrical_properties_package' in lot.product_id.product_tmpl_id._fields and lot.product_id.product_tmpl_id.electrical_properties_package or '',
+                                'product_electrical_properties_msl': 'electrical_properties_msl' in lot.product_id.product_tmpl_id._fields and lot.product_id.product_tmpl_id.electrical_properties_msl or '',
+                                'gs1': lot.gs1,
+                                'hr_gs1': lot.hr_gs1,
+                                'use_date': lot.use_date})
+            if records:
+                return record_obj, records
+        elif model == "stock.quant":
+            records = []
+            record_obj = self.env[model].browse(ids)
+            for quant in record_obj:
+                qty = quant.quantity
+                lot = quant.lot_id
                 records.append({'name': "".join(['label_prefix_code' in lot.product_id.product_tmpl_id._fields and lot.product_id.product_tmpl_id.label_prefix_code or '' or '', lot.name]),
                                 'last_letter': lot.name and lot.name[-1] or '',
                                 'display_name': "+".join([lot.name or '', lot.ref or '', "%s" % qty]),
@@ -115,7 +139,7 @@ class ReportGlabelsAbstract(models.AbstractModel):
         magic_fields = {}
         cr, uid, context = self._cr, self._uid, self._context
 
-        #_logger.info("Get %s" % data)
+        # _logger.info("Get %s" % data)
         temp = tempfile.NamedTemporaryFile(mode='w+t',suffix='.csv')
         outfile = tempfile.NamedTemporaryFile(mode='w+b',suffix='.pdf')
         glabels = tempfile.NamedTemporaryFile(mode='w+b',suffix='.glabels')
@@ -215,7 +239,7 @@ class ReportGlabels_rowsAbstract(models.AbstractModel):
 
     def report_glabels_rows(self, ids, data):
         cr, uid, context = self._cr, self._uid, self._context
-        active_model = conext.get('active_model')
+        active_model = context.get('active_model')
         temp = tempfile.NamedTemporaryFile(mode='w+t',suffix='.csv')
         outfile = tempfile.NamedTemporaryFile(mode='w+b',suffix='.pdf')
         glabels = tempfile.NamedTemporaryFile(mode='w+t',suffix='.glabels')

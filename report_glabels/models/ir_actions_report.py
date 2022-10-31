@@ -50,7 +50,7 @@ class ReportAction(models.Model):
         report_model_name = 'report.%s' % self.report_name
         #report_model = self.env.get(report_model_name)
         report_model = self.env.get('report.report_glabels.abstract')
-        #_logger.info("Report name %s:%s:%s:%s" % (report_model, report_model_name, docids, data))
+        _logger.info("Report name %s:%s:%s:%s:%s" % (report_model, report_model_name, docids, data, ctx))
         data.update({'template': base64.b64decode(self.glabels_template if self.glabels_template else ''),
                      'csv': base64.b64decode(self.csv_template if self.csv_template else ''),
                      'count': self.label_count,

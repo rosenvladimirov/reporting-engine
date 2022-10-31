@@ -30,6 +30,7 @@ class ReportController(report.ReportController):
                     del data['context']['lang']
                 context.update(data['context'])
             if converter == 'glabels':
+                _logger.info("CONTEXT %s" % context)
                 pdf = report.with_context(context).render_glabels(docids, data=data)[0]
             elif converter == 'glabels_raws':
                 pdf = report.with_context(context).render_glabels_raws(docids, data=data)[0]
