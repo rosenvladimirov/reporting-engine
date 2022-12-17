@@ -7,6 +7,7 @@ import re
 
 class report_print_by_action(models.TransientModel):
     _name = 'report_glabel.print_by_action'
+    _description = 'Test glabels printings'
 
     @api.multi
     def to_print(recs):

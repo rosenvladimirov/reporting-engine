@@ -26,14 +26,53 @@ class ReportGlabelsAbstract(models.AbstractModel):
         model = ctx['active_model']
         label_name = ctx.get('label_name', False)
         #_logger.info("cotext %s" % ctx)
-        if model == "stock.quant.package":
+        if model == "stock.location":
+                records = []
+                record_obj = self.env[model].browse(ids)
+                for location in record_obj:
+                        # _logger.info("Package %s:%s" % (package, package.move_line_ids))
+                        records.append({'name': location.name,
+                                        'display_name': location.complete_name,
+                                        'location_name': location.location_id and location.location_id.name or '',
+                                        'location_barcode': location.location_id and location.location_id.barcode or '',
+                                        'owner_name': location.partner_id and location.partner_id.display_name or '',
+                                        'comment': location.comment,
+                                        'posx' : location.posx,
+                                        'posy': location.posy,
+                                        'posz': location.posz,
+                                        'barcode': location.barcode,
+                                        })
+                if records:
+                        return record_obj, records
+        elif model in ("product.template", "product.product"):
+            records = []
+            record_obj = self.env[model].browse(ids)
+            for product in record_obj:
+                records.append({})
+                for field_name in record_obj._fields:
+                        records[-1].update({field_name: getattr(record_obj, field_name)})
+                product_now =  model == "product.template" and product or product.product_tmpl_id
+                #_logger.info("Package %s:%s" % (package, package.move_line_ids))
+                records[-1].update({'name': product.name,
+                                'display_name': product.display_name,
+                                'name_en': product.with_context(product._context, lang="en_EN").name,
+                                'display_name_en': product.with_context(product._context, lang="en_EN").display_name,
+                                'default_code': product.default_code and product.default_code or "",
+                                'barcode': product.barcode and product.barcode or "",
+                                'vendor_product_name': product_now.seller_ids and product_now.seller_ids[0].product_name or "",
+                                'vendor_product_code': product_now.seller_ids and product_now.seller_ids[0].product_code or "",
+                                })
+            #_logger.info("RECORDS %s" % records)
+            if records:
+                return record_obj, records
+        elif model == "stock.quant.package":
             records = []
             record_obj = self.env[model].browse(ids)
             for package in record_obj:
                 #_logger.info("Package %s:%s" % (package, package.move_line_ids))
                 records.append({'name': package.name,
                                 'display_name': package.display_name,
-                                'date': package.move_line_ids[0].date,
+                                #'date': package.move_line_ids[0].date,
                                 'location_name': package.location_id and package.location_id.name or '',
                                 'location_barcode': package.location_id and package.location_id.barcode or '',
                                 'owner_name': package.owner_id and package.owner_id.display_name or '',
@@ -49,12 +88,12 @@ class ReportGlabelsAbstract(models.AbstractModel):
                 qty = sum(x.quantity - x.reserved_quantity for x in lot.quant_ids.filtered(lambda r: r.location_id.usage in ['internal', 'transit'] and not r.location_id.partner_id))
                 records.append({'name': "".join(['label_prefix_code' in lot.product_id.product_tmpl_id._fields and lot.product_id.product_tmpl_id.label_prefix_code or '' or '', lot.name]),
                                 'last_letter': lot.name and lot.name[-1] or '',
-                                'display_name': "+".join([lot.name or '', lot.ref or '', "%s" % qty]),
+                                'display_name': "+".join([lot.name or '', lot.ref or '', str(int(qty or 0.0))]),
                                 'ref': lot.ref,
                                 'date': lot.create_date,
-                                'product_name': lot.product_id.display_name,
-                                'product_barcode': lot.product_id.product_tmpl_id.barcode or lot.product_id.barcode,
-                                'product_default_code': lot.product_id.product_tmpl_id.default_code or lot.product_id.default_code,
+                                'product_name': lot.product_id.name,
+                                'product_barcode': lot.product_id.product_tmpl_id.barcode,
+                                'product_default_code': lot.product_id.product_tmpl_id.default_code,
                                 'product_electrical_properties_package': 'electrical_properties_package' in lot.product_id.product_tmpl_id._fields and lot.product_id.product_tmpl_id.electrical_properties_package or '',
                                 'product_electrical_properties_msl': 'electrical_properties_msl' in lot.product_id.product_tmpl_id._fields and lot.product_id.product_tmpl_id.electrical_properties_msl or '',
                                 'gs1': lot.gs1,
@@ -71,11 +110,11 @@ class ReportGlabelsAbstract(models.AbstractModel):
                     records.append({'name': "".join(['label_prefix_code' in move.lot_id.product_id.product_tmpl_id._fields and move.lot_id.product_id.product_tmpl_id.label_prefix_code or '' or '', move.lot_id.name]),
                                     'ref': move.lot_id and move.lot_id.ref or '',
                                     'last_letter': move.lot_id and move.lot_id.name[-1] or '',
-                                    'display_name': "+".join([move.lot_id or '', move.lot_id or '', "%s" % move.qty_done or 0.0]),
+                                    'display_name': "+".join([move.lot_id or '', move.lot_id or '', str(int(move.qty_done or 0.0))]),
                                     'date': move.lot_id.create_date,
-                                    'product_name': move.lot_id.product_id.display_name,
-                                    'product_barcode': move.lot_id.product_id.product_tmpl_id.barcode or move.lot_id.product_id.barcode,
-                                    'product_default_code': move.lot_id.product_id.product_tmpl_id.default_code or move.lot_id.product_id.default_code,
+                                    'product_name': move.lot_id.product_id.name,
+                                    'product_barcode': move.lot_id.product_id.product_tmpl_id.barcode,
+                                    'product_default_code': move.lot_id.product_id.product_tmpl_id.default_code,
                                     'product_electrical_properties_package': 'electrical_properties_package' in move.lot_id.product_id.product_tmpl_id._fields and move.lot_id.product_id.product_tmpl_id.electrical_properties_package or '',
                                     'product_electrical_properties_msl': 'electrical_properties_msl' in move.lot_id.product_id.product_tmpl_id._fields and move.lot_id.product_id.product_tmpl_id.electrical_properties_msl or '',
                                     'gs1': move.lot_id.gs1,
@@ -87,19 +126,19 @@ class ReportGlabelsAbstract(models.AbstractModel):
                                     'name': move.product_id.name,
                                     'display_name': move.product_id.display_name,
                                     'date': move.date[:10],
-                                    'barcode': move.product_id.product_tmpl_id.barcode or move.product_id.barcode,
-                                    'default_code': move.product_id.product_tmpl_id.default_code or move.product_id.default_code,
+                                    'barcode': move.product_id.product_tmpl_id.barcode,
+                                    'default_code': move.product_id.default_code or move.product_id.product_tmpl_id.default_code,
                                     'electrical_properties_package': 'electrical_properties_package' in move.product_id.product_tmpl_id._fields and move.product_id.product_tmpl_id.electrical_properties_package or '',
                                     'electrical_properties_msl': 'electrical_properties_msl' in move.product_id.product_tmpl_id._fields and move.product_id.product_tmpl_id.electrical_properties_msl or ''})
                 else:
                     records.append({'name': "".join(['label_prefix_code' in move.lot_id.product_id.product_tmpl_id._fields and move.lot_id.product_id.product_tmpl_id.label_prefix_code or '' or '', move.lot_id.name]),
                                     'last_letter': move.lot_id and move.lot_id.name[-1] or '',
-                                    'display_name': "+".join([move.lot_id or '', move.lot_id or '', "%s" % move.qty_done or 0.0]),
+                                    'display_name': "+".join([move.lot_id or '', move.lot_id or '', str(int(move.qty_done or 0.0))]),
                                     'ref': move.lot_id and move.lot_id.ref or '',
                                     'date': move.lot_id.create_date,
-                                    'product_name': move.lot_id.product_id.display_name,
-                                    'product_barcode': move.lot_id.product_id.product_tmpl_id.barcode or move.lot_id.product_id.barcode,
-                                    'product_default_code': move.lot_id.product_id.product_tmpl_id.default_code or move.lot_id.product_id.default_code,
+                                    'product_name': move.lot_id.product_id.name,
+                                    'product_barcode': move.lot_id.product_id.product_tmpl_id.barcode,
+                                    'product_default_code': move.lot_id.product_id.product_tmpl_id.default_code,
                                     'product_electrical_properties_package': 'electrical_properties_package' in move.lot_id.product_id.product_tmpl_id._fields and move.lot_id.product_id.product_tmpl_id.electrical_properties_package and '',
                                     'product_electrical_properties_msl': 'product_electrical_properties_msl' in move.lot_id.product_id.product_tmpl_id._fields and move.lot_id.product_id.product_tmpl_id.electrical_properties_msl or '',
                                     'gs1': move.lot_id.gs1,
@@ -138,6 +177,7 @@ class ReportGlabelsAbstract(models.AbstractModel):
         company_name = " ".join(company_name.split(" ")[:2])[:15]
         magic_fields.update({'creator': user.name})
         magic_fields.update({'company': company_name})
+        magic_fields.update({'company_address': user.company_id.partner_id.with_context(ctx, dict(show_address_only=True)).name})
         magic_fields.update({'date_now': date.today().strftime(DEFAULT_SERVER_DATE_FORMAT)})
 
         fields = data.get('csv').decode('utf8').replace('"','').replace('\n','').replace('\r','').split(',')
@@ -215,7 +255,7 @@ class ReportGlabels_rowsAbstract(models.AbstractModel):
 
     def report_glabels_rows(self, ids, data):
         cr, uid, context = self._cr, self._uid, self._context
-        active_model = conext.get('active_model')
+        active_model = context.get('active_model')
         temp = tempfile.NamedTemporaryFile(mode='w+t',suffix='.csv')
         outfile = tempfile.NamedTemporaryFile(mode='w+b',suffix='.pdf')
         glabels = tempfile.NamedTemporaryFile(mode='w+t',suffix='.glabels')

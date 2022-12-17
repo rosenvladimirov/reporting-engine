@@ -3,7 +3,6 @@
 
 
 from io import BytesIO
-import PyPDF2
 import os
 from contextlib import closing
 import logging
@@ -25,23 +24,9 @@ class ReportFillPDFAbstract(models.AbstractModel):
 
     def fill_report(self, docids, data):
         objs = self.env[self.env.context.get('active_model')].browse(docids)
-        oring_file = self.get_original_document_path(data, objs)
-        document_values = self.get_document_values(data, objs)
-        pdf_file = PyPDF2.PdfFileReader(oring_file)
-        fields = pdf_file.getFields()
-        readonly_fields = [k for k,v in fields.items() if v.get('/Ff') and v['/Ff'] == 1]
-        # move readonly to end
-        new_values = {}
-        for k, v in document_values.items():
-            if k not in readonly_fields:
-                new_values[k] = v
-        for k, v in document_values.items():
-            if k in readonly_fields:
-                new_values[k] = v
-        # _logger.info("FIELDS %s" % new_values)
         return self.fill_pdf_form(
             self.get_form(data, objs),
-            new_values, readonly=readonly_fields), 'pdf'
+            self.get_document_values(data, objs)), 'pdf'
 
     @api.model
     def get_original_document_path(self, data, objs):
@@ -58,8 +43,8 @@ class ReportFillPDFAbstract(models.AbstractModel):
         return {}
 
     @api.model
-    def fill_pdf_form(self, form, vals, readonly=None):
-        fdf = forge_fdf("", vals.items(), [], [], readonly is None and [] or readonly)
+    def fill_pdf_form(self, form, vals):
+        fdf = forge_fdf("", vals.items(), [], [], [])
         document_fd, document_path = tempfile.mkstemp(
             suffix='.pdf', prefix='')
         with closing(os.fdopen(document_fd, 'wb')) as body_file:

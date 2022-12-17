@@ -2,7 +2,7 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 {
     'name': 'Glabels Reports',
-    'version': '11.0.0.1',
+    'version': '12.0.0.1',
     'category': 'Reporting',
     'summary': 'Reports by glabels-engine',
     'description': """
@@ -29,7 +29,7 @@
 """,
     'author': 'dXFactory Ltd., Vertel AB',
     'website': 'http://www.dxfactory.eu',
-    'depends': ['base', 'stock', 'base_report_to_printer', 'stock_available_unreserved'],
+    'depends': ['base', 'stock', 'base_report_to_printer'],
     'external_dependencies': {'python': ['unicodecsv',], 'bin': ['glabels-3-batch']},
     'data': [
              "views/report_view.xml",
@@ -42,6 +42,6 @@
     "license" : "AGPL-3",
     'installable': True,
     'active': False,
-    'application': False,
+    'application': True,
     'auto_install': False,
 }
