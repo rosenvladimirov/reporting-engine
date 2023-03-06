@@ -27,9 +27,18 @@
         glabels-3-batch -o <out-file> -l -C -i <csv-file> <your template.glabels>
 
 """,
-    'author': 'dXFactory Ltd., Vertel AB',
-    'website': 'http://www.dxfactory.eu',
-    'depends': ['base', 'stock', 'base_report_to_printer', 'stock_available_unreserved'],
+    'author': 'Rosen Vladimirov, dXFactory Ltd., '
+              'Vertel AB',
+    'website': 'https://github.com/rosenvladimirov/reporting-engine',
+    'depends': [
+        'base',
+        'stock',
+        'mrp',
+        'document_quick_access',
+        'base_report_to_printer',
+        'stock_available_unreserved',
+        'product_external_reference',
+    ],
     'external_dependencies': {'python': ['unicodecsv', ], 'bin': ['glabels-3-batch']},
     'data': [
         "views/report_view.xml",
@@ -39,7 +48,9 @@
         "views/stock_production_lot_views.xml",
         "wizard/report_test.xml",
     ],
-    'demo': ['demo/demo_report.xml', ],
+    'demo': [
+        'demo/demo_report.xml',
+    ],
     "license": "AGPL-3",
     'installable': True,
     'active': False,

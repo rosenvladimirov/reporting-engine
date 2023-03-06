@@ -18,5 +18,5 @@ class StockMove(models.Model):
         ctx['active_ids'] = lots.ids
         ctx['active_id'] = lot_id
         docids = self.env['stock.production.lot'].browse(lot_id and [lot_id] or lots.ids)
-        _logger.info("Actions -- %s" % lots)
+        # _logger.info("Actions -- %s" % lots)
         return self.env['ir.actions.report']._get_report_from_name('lot_label').with_context(ctx).report_action(docids)

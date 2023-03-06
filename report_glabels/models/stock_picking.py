@@ -16,6 +16,28 @@ class Picking(models.Model):
 
     has_tracking = fields.Boolean(compute=_has_tracking, string='Product with Tracking')
 
+    @api.multi
+    def get_range(self, package=False):
+        ranges = []
+        for record in self:
+            if package:
+                move_line_ids = record.move_line_ids.filtered(lambda r: r.result_package_id.id in package.ids)
+            else:
+                move_line_ids = record.move_line_ids
+            if len(move_line_ids.ids) > 0:
+                lots = [x.name.isdigit() and x.name or '-1' for x in record.move_line_ids.mapped('lot_id')]
+                lots = list(map(int, lots))
+                ranges.append([lots[0], lots[-1]])
+        return ranges
+
+    @api.multi
+    def get_gap_ranges(self, package=False):
+        gaps = []
+        for record in self:
+            for ranges in record.get_range(package=package):
+                base_ranges = range(ranges[0], ranges[1]+1)
+                gaps.append(set(base_ranges) - set(ranges))
+        return gaps
 
     def action_package_glabel_print(self):
         self.ensure_one()
@@ -23,6 +45,7 @@ class Picking(models.Model):
         ctx = self._context.copy()
         ctx['active_model'] = 'stock.quant.package'
         ctx['active_ids'] = packages.ids
+        ctx['picking_id'] = self.id
         docids = self.env['stock.quant.package'].browse(packages.ids)
         if docids:
         #_logger.info("Actions %s" % self.env['ir.actions.report']._get_report_from_name('package_label_60_30'))
@@ -62,6 +85,16 @@ class Picking(models.Model):
         docids = self.move_line_ids
         #_logger.info("Actions ++ %s:%" % (self.move_line_ids, self.env['ir.actions.report']._get_report_from_name('lot_label_60_30')))
         return self.env['ir.actions.report']._get_report_from_name('product_label').with_context(ctx).report_action(docids)
+
+    def action_quick_access_print(self):
+        return self.env['ir.actions.report'].\
+            _get_report_from_name('picking_quick_label').\
+            with_context(dict(self._context,
+                              active_model='stock.picking',
+                              active_ids=self.ids,
+                              active_id=self._context.get('default_active_id'),
+                              label_name='picking_quick_label'
+                              )).report_action(self.ids)
 
     #@api.multi
     #def write(self, vals):
