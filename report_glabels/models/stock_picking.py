@@ -25,8 +25,9 @@ class Picking(models.Model):
             else:
                 move_line_ids = record.move_line_ids
             if len(move_line_ids.ids) > 0:
-                lots = [x.name.isdigit() and x.name or '-1' for x in record.move_line_ids.mapped('lot_id')]
+                lots = [x.name for x in move_line_ids.mapped('lot_id') if x.name.isdigit()]
                 lots = list(map(int, lots))
+                lots = sorted(lots, key=lambda r: r)
                 ranges.append([lots[0], lots[-1]])
         return ranges
 
