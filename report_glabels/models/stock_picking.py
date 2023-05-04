@@ -17,7 +17,7 @@ class Picking(models.Model):
     has_tracking = fields.Boolean(compute=_has_tracking, string='Product with Tracking')
 
     @api.multi
-    def get_range(self, package=False):
+    def get_range(self, package=False, field_name='name'):
         ranges = []
         for record in self:
             if package:
@@ -25,17 +25,17 @@ class Picking(models.Model):
             else:
                 move_line_ids = record.move_line_ids
             if len(move_line_ids.ids) > 0:
-                lots = [x.name for x in move_line_ids.mapped('lot_id') if x.name.isdigit()]
+                lots = [getattr(x, field_name) for x in move_line_ids.mapped('lot_id') if x.name.isdigit()]
                 lots = list(map(int, lots))
                 lots = sorted(lots, key=lambda r: r)
                 ranges.append([lots[0], lots[-1]])
         return ranges
 
     @api.multi
-    def get_gap_ranges(self, package=False):
+    def get_gap_ranges(self, package=False, field_name='name'):
         gaps = []
         for record in self:
-            for ranges in record.get_range(package=package):
+            for ranges in record.get_range(package=package, field_name=field_name):
                 base_ranges = range(ranges[0], ranges[1]+1)
                 gaps.append(set(base_ranges) - set(ranges))
         return gaps

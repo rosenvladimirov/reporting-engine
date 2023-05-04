@@ -38,6 +38,7 @@ class ReportGlabelsAbstract(models.AbstractModel):
                 partner_name = ''
                 origin = ''
                 picking_ranges = [['', '']]
+                picking_ref_ranges = [['', '']]
                 gap_in_ranges = ['']
 
                 picking_id = self._context.get('picking_id') and \
@@ -64,6 +65,7 @@ class ReportGlabelsAbstract(models.AbstractModel):
                             partner_name = package.location_id.name
                     origin = picking_id.origin
                     picking_ranges = picking_id.get_range(package=package)
+                    picking_ref_ranges = picking_id.get_range(package=package, field_name='ref')
                     gap_in_ranges = picking_id.get_gap_ranges(package=package)
 
                 qty_done = sum(package.move_line_ids.mapped('qty_done'))
@@ -87,6 +89,8 @@ class ReportGlabelsAbstract(models.AbstractModel):
                                 'shipping_weight': package.shipping_weight,
                                 'start_range': str(picking_ranges[0][0]),
                                 'stop_range': str(picking_ranges[0][1]),
+                                'start_ref_range': str(picking_ref_ranges[0][0]),
+                                'stop_ref_range': str(picking_ref_ranges[0][1]),
                                 'gap_in_ranges': gap_in_ranges[0] and ';'.join(str(x) for x in gap_in_ranges[0]) or '',
                                 'has_gap': gap_in_ranges[0] and 'x' or '',
                                 'qty_done': qty_done,
