@@ -17,25 +17,45 @@ class Picking(models.Model):
     has_tracking = fields.Boolean(compute=_has_tracking, string='Product with Tracking')
 
     @api.multi
-    def get_range(self, package=False, field_name='name'):
+    def get_range(self, package=False, field_name='name', tracking=None):
         ranges = []
+        if isinstance(tracking, str):
+            tracking = [tracking]
+        if tracking is None:
+            tracking = ['serial']
         for record in self:
             if package:
                 move_line_ids = record.move_line_ids.filtered(lambda r: r.result_package_id.id in package.ids)
             else:
                 move_line_ids = record.move_line_ids
+            move_line_ids = move_line_ids.filtered(lambda r: r.product_id.product_tmpl_id.tracking in tracking)
+            product_id = move_line_ids.mapped('product_id')
+            # _logger.info('PRODUCT_ID %s' % product_id)
+            if len(product_id.ids) > 1:
+                product_id = product_id[0]
+            if product_id:
+                move_line_ids = move_line_ids.filtered(lambda r: r.product_id.id == product_id.id)
+
             if len(move_line_ids.ids) > 0:
                 lots = [getattr(x, field_name) for x in move_line_ids.mapped('lot_id') if x.name.isdigit()]
-                lots = list(map(int, lots))
-                lots = sorted(lots, key=lambda r: r)
-                ranges.append([lots[0], lots[-1]])
+                if len(lots) > 100:
+                    lots = lots[:100]
+                if len(lots) > 0:
+                    try:
+                        lots = list(map(int, lots))
+                        lots = sorted(lots, key=lambda r: r)
+                        ranges.append([lots[0], lots[-1]])
+                    except ValueError:
+                        _logger.info("Convert SN/Lot impossible %s" % [getattr(x, field_name) for x in move_line_ids.mapped('lot_id') if x.name.isdigit()])
+            else:
+                ranges.append([0, 0])
         return ranges
 
     @api.multi
-    def get_gap_ranges(self, package=False, field_name='name'):
+    def get_gap_ranges(self, package=False, field_name='name', tracking=None):
         gaps = []
         for record in self:
-            for ranges in record.get_range(package=package, field_name=field_name):
+            for ranges in record.get_range(package=package, field_name=field_name, tracking=tracking):
                 base_ranges = range(ranges[0], ranges[1]+1)
                 gaps.append(set(base_ranges) - set(ranges))
         return gaps
