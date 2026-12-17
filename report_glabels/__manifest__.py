@@ -1,14 +1,14 @@
 # Copyright 2025 Rosen
-# License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl.html).
+# License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl.html).
 {
     "name": "Base report gLabels",
     "summary": "Base module to create label reports using gLabels templates",
     "author": "Rosen, Odoo Community Association (OCA)",
     "website": "https://github.com/OCA/reporting-engine",
     "category": "Reporting",
-    "version": "19.0.2.2.0",
+    "version": "19.0.2.2.1",
     "development_status": "Alpha",
-    "license": "AGPL-3",
+    "license": "LGPL-3",
     # 🔑 `glabels` НЕ е в external_dependencies: иначе модулът не се
     # инсталира там, където библиотеката липсва, и формите не могат да се
     # въведат предварително. Липсата се казва при печат (ADR report-glabels/0001).

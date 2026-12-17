@@ -1,5 +1,5 @@
 # Copyright 2025 Rosen
-# License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl.html).
+# License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl.html).
 
 import base64
 import csv

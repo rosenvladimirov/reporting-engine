@@ -1,5 +1,5 @@
 # Copyright 2026 Rosen Vladimirov
-# License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl.html).
+# License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl.html).
 """Внасянето на библиотеката glabels — чак при печат (ADR report-glabels/0002).
 
 🚨 Библиотеката е C++/Qt. Счупена инсталация не хвърля ImportError, а спира
