@@ -5,6 +5,7 @@ import base64
 import csv
 import io
 import logging
+import tempfile
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
@@ -15,6 +16,20 @@ _logger = logging.getLogger(__name__)
 # (glabels-qt model/SubstitutionField.cpp:144): `:` започва формата,
 # `}` затваря полето. Колона с тях никога няма да се попълни.
 GLABELS_FORBIDDEN_CHARS = (":", "}")
+
+
+def glabels_media_option(width_mm, height_mm):
+    """Размерът на страницата като стойност на опцията ``media`` на CUPS.
+
+    ``Custom.<ширина>x<дължина>mm`` — синтаксисът на CUPS за размер по поръчка
+    (виж „Command-Line Printing and Options“ на CUPS). До стотни от милиметъра,
+    без излишни нули: 283,46 pt → 100 мм, не 99.99.
+    """
+
+    def fmt(value):
+        return ("%.2f" % round(value, 2)).rstrip("0").rstrip(".")
+
+    return f"Custom.{fmt(width_mm)}x{fmt(height_mm)}mm"
 
 
 def parse_glabels_columns(csv_bytes):
@@ -87,6 +102,38 @@ class ReportAction(models.Model):
         string="Label outlines",
         default=False,
     )
+
+    # 19.0.2.3.0 (Росен, 19.12.2026): задача към CUPS без размер се печата с
+    # размера ПО ПОДРАЗБИРАНЕ на опашката — Godex G500 на Полигруп е с 100×50,
+    # етикетът 100×150 излизаше смален и завъртян, а драйверът пращаше `^Q50`
+    # и принтерът светваше червено. Мерено с cupsfilter: с
+    # `media=Custom.100x150mm` драйверът праща `^Q150`.
+    glabels_send_media = fields.Boolean(
+        string="Send Label Size to the Printer",
+        default=True,
+        help="When the label goes straight to a printer, the print job carries "
+        "the page size of the template (CUPS option media=Custom.WxHmm) and is "
+        "not scaled. Without it the printer queue uses its default media size "
+        "and the label may come out shrunk, rotated or cut.",
+    )
+
+    def _glabels_print_media(self):
+        """Опцията ``media`` на CUPS от размера на страницата на шаблона.
+
+        False, ако отчетът не е gLabels, отметката е махната или библиотеката
+        я няма — тогава задачата отива както досега, без размер.
+        """
+        self.ensure_one()
+        if self.report_type != "glabels" or not self.glabels_send_media:
+            return False
+        engine = self.env["report.report_glabels.abstract"]
+        if engine._glabels_lib() is None:
+            return False
+        with tempfile.TemporaryDirectory(prefix="odoo-glabels-") as workdir:
+            template = engine._glabels_open_label(self, workdir).template
+            return glabels_media_option(
+                template.page_width().to_mm(), template.page_height().to_mm()
+            )
 
     @api.depends("glabels_csv_file")
     def _compute_glabels_columns(self):

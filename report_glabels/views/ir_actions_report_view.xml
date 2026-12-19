@@ -36,6 +36,7 @@
                         <field name="glabels_copies" />
                         <field name="glabels_crop_marks" />
                         <field name="glabels_outlines" />
+                        <field name="glabels_send_media" />
                     </group>
                     <field
                         name="glabels_columns"

@@ -2,6 +2,7 @@
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl.html).
 
 import base64
+import tempfile
 import io
 import unittest
 
@@ -322,3 +323,115 @@ class TestReportGLabelsHttp(HttpCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.content.startswith(b"%PDF"), response.content[:300])
+
+
+class _FakeDistance:
+    def __init__(self, mm):
+        self._mm = mm
+
+    def to_mm(self):
+        return self._mm
+
+
+class _FakeTemplate:
+    def __init__(self, width_mm, height_mm):
+        self._w, self._h = width_mm, height_mm
+
+    def page_width(self):
+        return _FakeDistance(self._w)
+
+    def page_height(self):
+        return _FakeDistance(self._h)
+
+
+class _FakeLabel:
+    def __init__(self, width_mm, height_mm):
+        self.template = _FakeTemplate(width_mm, height_mm)
+
+
+@tagged("post_install", "-at_install")
+class TestGLabelsPrintMedia(TransactionCase):
+    """19.0.2.3.0: задачата към принтера носи размера на шаблона.
+
+    Без него CUPS печата с размера по подразбиране на опашката (Godex G500 на
+    Полигруп: 100×50 → драйверът праща `^Q50` и етикетът 100×150 излиза смален).
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.report = cls.env["ir.actions.report"].create(
+            {
+                "name": "Pallet test label",
+                "model": "res.partner",
+                "report_type": "glabels",
+                "report_name": "report_glabels.test_print_media",
+                "glabels_template_file": base64.b64encode(
+                    _data("partner_name.glabels")
+                ),
+                "glabels_template_filename": "partner_name.glabels",
+            }
+        )
+
+    def _fake_template(self, width_mm, height_mm):
+        engine_cls = type(self.env["report.report_glabels.abstract"])
+        self.patch(engine_cls, "_glabels_lib", lambda self: object())
+        self.patch(
+            engine_cls,
+            "_glabels_open_label",
+            lambda self, report, workdir: _FakeLabel(width_mm, height_mm),
+        )
+
+    def test_media_option_is_the_cups_custom_size(self):
+        from ..models.ir_report import glabels_media_option
+
+        self.assertEqual(glabels_media_option(100.0, 150.0), "Custom.100x150mm")
+        # 283,46 pt по 25,4/72 — дробта не стига до принтера
+        self.assertEqual(
+            glabels_media_option(283.465 * 25.4 / 72, 425.197 * 25.4 / 72),
+            "Custom.100x150mm",
+        )
+        self.assertEqual(glabels_media_option(62.5, 29), "Custom.62.5x29mm")
+
+    def test_the_report_sends_the_size_of_its_template(self):
+        self.assertTrue(self.report.glabels_send_media, "по подразбиране — да")
+        self._fake_template(100.0, 150.0)
+        self.assertEqual(self.report._glabels_print_media(), "Custom.100x150mm")
+
+    def test_without_the_tick_nothing_is_sent(self):
+        self._fake_template(100.0, 150.0)
+        self.report.glabels_send_media = False
+        self.assertFalse(self.report._glabels_print_media())
+
+    def test_other_reports_send_nothing(self):
+        self._fake_template(100.0, 150.0)
+        pdf_report = self.env["ir.actions.report"].create(
+            {
+                "name": "PDF test",
+                "model": "res.partner",
+                "report_type": "qweb-pdf",
+                "report_name": "report_glabels.test_print_media_pdf",
+            }
+        )
+        self.assertFalse(pdf_report._glabels_print_media())
+
+    def test_without_the_library_nothing_is_sent(self):
+        engine_cls = type(self.env["report.report_glabels.abstract"])
+        self.patch(engine_cls, "_glabels_lib", lambda self: None)
+        self.assertFalse(self.report._glabels_print_media())
+
+    @unittest.skipIf(GLABELS is None, "gLabels not installed")
+    def test_the_size_comes_from_the_real_template(self):
+        with tempfile.TemporaryDirectory() as workdir:
+            label = self.env["report.report_glabels.abstract"]._glabels_open_label(
+                self.report, workdir
+            )
+            width = label.template.page_width().to_mm()
+            height = label.template.page_height().to_mm()
+        media = self.report._glabels_print_media()
+        self.assertTrue(media.startswith("Custom.") and media.endswith("mm"))
+        self.assertEqual(
+            media, "Custom.%sx%smm" % tuple(
+                ("%.2f" % round(v, 2)).rstrip("0").rstrip(".") for v in (width, height)
+            )
+        )

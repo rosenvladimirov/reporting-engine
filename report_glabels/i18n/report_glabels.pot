@@ -213,3 +213,17 @@ msgstr ""
 #: code:addons/report_glabels/report/report_abstract_glabels.py:0
 msgid "gLabels produced an empty PDF."
 msgstr ""
+
+#. module: report_glabels
+#: model:ir.model.fields,field_description:report_glabels.field_ir_actions_report__glabels_send_media
+msgid "Send Label Size to the Printer"
+msgstr ""
+
+#. module: report_glabels
+#: model:ir.model.fields,help:report_glabels.field_ir_actions_report__glabels_send_media
+msgid ""
+"When the label goes straight to a printer, the print job carries the page "
+"size of the template (CUPS option media=Custom.WxHmm) and is not scaled. "
+"Without it the printer queue uses its default media size and the label may "
+"come out shrunk, rotated or cut."
+msgstr ""
