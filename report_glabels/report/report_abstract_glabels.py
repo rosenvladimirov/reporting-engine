@@ -161,7 +161,13 @@ class ReportGLabelsAbstract(models.AbstractModel):
         if field.type == "date":
             return format_date(self.env, value)
         if field.type == "datetime":
-            return format_datetime(self.env, value)
+            # 19.0.2.2.2 (18.12.2026): `format_datetime` чете само зоната на
+            # потребителя, а печат от системен потребител (OdooBot, задание)
+            # излизаше в UTC — палет P7 затворен 17:05, на етикета 15:05.
+            # Редът: контекстът → потребителят → фирмата.
+            tz = (self.env.context.get("tz") or self.env.user.tz
+                  or self.env.company.partner_id.tz or False)
+            return format_datetime(self.env, value, tz=tz)
         if field.type in ("binary", "image"):
             # байтовете на картинка в CSV нищо не значат за gLabels
             return ""

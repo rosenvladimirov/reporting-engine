@@ -110,6 +110,22 @@ class TestReportGLabels(TransactionCase):
         # празна релация по пътя е празен низ, не грешка
         self.assertEqual(value(self.partner, "parent_id.name"), "")
 
+    def test_datetime_falls_back_to_the_company_timezone(self):
+        """Печат от потребител без зона (OdooBot, задание) — в зоната на фирмата,
+        не в UTC (19.0.2.2.2: палетът P7, затворен 17:05, излизаше 15:05).
+
+        Мутация: върни ``format_datetime(self.env, value)`` → пада.
+        """
+        from odoo.tools.misc import format_datetime
+        self.env.user.tz = False
+        self.env.company.partner_id.tz = "Europe/Sofia"
+        engine = self.engine.with_context(tz=None)
+        stamp = self.partner.write_date
+        self.assertEqual(engine._glabels_value(self.partner, "write_date"),
+                         format_datetime(self.env, stamp, tz="Europe/Sofia"))
+        self.assertNotEqual(engine._glabels_value(self.partner, "write_date"),
+                            format_datetime(self.env, stamp, tz="UTC"))
+
     def test_magic_values(self):
         value = self.engine._glabels_value
         self.assertEqual(value(self.partner, "creator"), self.env.user.name)
